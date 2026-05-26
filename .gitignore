@@ -1,5 +1,23 @@
-# Object file
-*.o
+# Python
+*.py[cod]
+__pycache__/
+*.so
 
-# Ada Library Information
-*.ali
+# Django
+db.sqlite3
+*.log
+
+# Virtual env
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Static collected
+staticfiles/

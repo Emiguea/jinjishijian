@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}紧急事件管理平台{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background: #f0f2f5; }
+        .navbar-brand { font-weight: 700; }
+        .status-pending { background-color: #ffc107; color: #000; }
+        .status-processing { background-color: #0d6efd; color: #fff; }
+        .status-resolved { background-color: #198754; color: #fff; }
+        .urgency-low { background-color: #6c757d; color: #fff; }
+        .urgency-medium { background-color: #0dcaf0; color: #000; }
+        .urgency-high { background-color: #fd7e14; color: #fff; }
+        .urgency-critical { background-color: #dc3545; color: #fff; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if user.is_authenticated %}
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'event_list' %}">
+                <i class="bi bi-shield-exclamation"></i> 紧急事件管理平台
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navContent">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'event_list' %}"><i class="bi bi-list-ul"></i> 事件列表</a>
+                    </li>
+                    {% if user.role == 'reporter' or user.role == 'admin' or user.is_superuser %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'event_create' %}"><i class="bi bi-plus-circle"></i> 上报事件</a>
+                    </li>
+                    {% endif %}
+                    {% if user.is_superuser %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/"><i class="bi bi-gear"></i> 管理后台</a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link position-relative" href="{% url 'notification_list' %}">
+                            <i class="bi bi-bell"></i> 通知
+                            {% if unread_notification_count > 0 %}
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                {{ unread_notification_count }}
+                            </span>
+                            {% endif %}
+                        </a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-light text-dark me-2">
+                        <i class="bi bi-person-circle"></i> {{ user.username }}
+                        <span class="text-muted">({{ user.get_role_display }})</span>
+                    </span>
+                    <a href="{% url 'logout' %}" class="btn btn-outline-light btn-sm">退出</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <div class="container mt-4">
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

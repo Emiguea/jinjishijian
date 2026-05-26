@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}事件列表 - 紧急事件管理平台{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<!-- 多维筛选面板 -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-white" data-bs-toggle="collapse" data-bs-target="#filterPanel" style="cursor:pointer">
+        <h6 class="mb-0"><i class="bi bi-funnel"></i> 多维筛选 <i class="bi bi-chevron-down float-end"></i></h6>
+    </div>
+    <div class="collapse show" id="filterPanel">
+        <div class="card-body">
+            <form method="get" action="{% url 'event_list' %}">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">事件类型</label>
+                        <select name="event_type" class="form-select">
+                            <option value="">全部</option>
+                            <option value="fire" {% if request.GET.event_type == 'fire' %}selected{% endif %}>火灾</option>
+                            <option value="flood" {% if request.GET.event_type == 'flood' %}selected{% endif %}>洪涝</option>
+                            <option value="earthquake" {% if request.GET.event_type == 'earthquake' %}selected{% endif %}>地震</option>
+                            <option value="traffic" {% if request.GET.event_type == 'traffic' %}selected{% endif %}>交通事故</option>
+                            <option value="chemical" {% if request.GET.event_type == 'chemical' %}selected{% endif %}>化学泄漏</option>
+                            <option value="other" {% if request.GET.event_type == 'other' %}selected{% endif %}>其他</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">紧急程度</label>
+                        <select name="urgency" class="form-select">
+                            <option value="">全部</option>
+                            <option value="low" {% if request.GET.urgency == 'low' %}selected{% endif %}>低</option>
+                            <option value="medium" {% if request.GET.urgency == 'medium' %}selected{% endif %}>中</option>
+                            <option value="high" {% if request.GET.urgency == 'high' %}selected{% endif %}>高</option>
+                            <option value="critical" {% if request.GET.urgency == 'critical' %}selected{% endif %}>紧急</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">上报时间（从）</label>
+                        <input type="text" name="date_from" class="form-control flatpickr" value="{{ request.GET.date_from }}" placeholder="选择开始日期">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">上报时间（至）</label>
+                        <input type="text" name="date_to" class="form-control flatpickr" value="{{ request.GET.date_to }}" placeholder="选择结束日期">
+                    </div>
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-3">
+                        <label class="form-label">排序方式</label>
+                        <select name="sort" class="form-select">
+                            <option value="" {% if not request.GET.sort %}selected{% endif %}>默认（最新上报）</option>
+                            <option value="handle_time" {% if request.GET.sort == 'handle_time' %}selected{% endif %}>处理时效（短→长）</option>
+                        </select>
+                    </div>
+                    <div class="col-md-9 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2"><i class="bi bi-search"></i> 筛选</button>
+                        <a href="{% url 'event_list' %}" class="btn btn-outline-secondary">重置</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 事件列表 -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-list-check"></i> 紧急事件列表</h5>
+        {% if user.role == 'reporter' or user.role == 'admin' or user.is_superuser %}
+        <a href="{% url 'event_create' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> 上报事件
+        </a>
+        {% endif %}
+    </div>
+    <div class="card-body p-0">
+        {% if events %}
+        <div class="table-responsive">
+            <table id="eventTable" class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>标题</th>
+                        <th>类型</th>
+                        <th>紧急程度</th>
+                        <th>区域</th>
+                        <th>地点</th>
+                        <th>状态</th>
+                        <th>上报人</th>
+                        <th>处理员</th>
+                        <th>上报时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in events %}
+                    <tr>
+                        <td><a href="{% url 'event_detail' event.pk %}" class="text-decoration-none fw-semibold">{{ event.title }}</a></td>
+                        <td><span class="badge bg-info text-dark">{{ event.get_event_type_display }}</span></td>
+                        <td><span class="badge urgency-{{ event.urgency }}">{{ event.get_urgency_display }}</span></td>
+                        <td>{{ event.area|default:"-" }}</td>
+                        <td>{{ event.location }}</td>
+                        <td>
+                            <span class="badge status-{{ event.status }}">{{ event.get_status_display }}</span>
+                        </td>
+                        <td>{{ event.reporter.username }}</td>
+                        <td>{{ event.handler.username|default:"-" }}</td>
+                        <td>{{ event.reported_at|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            <a href="{% url 'event_detail' event.pk %}" class="btn btn-outline-primary btn-sm" title="查看详情">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if user.role == 'handler' or user.role == 'admin' or user.is_superuser %}
+                                {% if event.status == 'pending' %}
+                                <a href="{% url 'event_accept' event.pk %}" class="btn btn-outline-success btn-sm" title="接单"
+                                   onclick="return confirm('确认接单处理该事件？')">
+                                    <i class="bi bi-check2-circle"></i>
+                                </a>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无事件记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/zh.js"></script>
+<script>
+$(document).ready(function() {
+    if ($('#eventTable').length) {
+        $('#eventTable').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/zh.json'
+            },
+            pageLength: 15,
+            order: [[8, 'desc']],
+            columnDefs: [
+                { orderable: false, targets: -1 }
+            ]
+        });
+    }
+
+    flatpickr('.flatpickr', {
+        locale: 'zh',
+        dateFormat: 'Y-m-d',
+        allowInput: true,
+    });
+});
+</script>
+{% endblock %}
